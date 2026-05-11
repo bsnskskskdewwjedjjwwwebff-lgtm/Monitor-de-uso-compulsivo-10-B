@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detector de Uso Compulsivo Digital</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --bg2: #151820;
+    --bg3: #1c2030;
+    --surface: #232840;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8eaf2;
+    --text2: #8b90a8;
+    --text3: #555b78;
+    --accent: #7c6af0;
+    --accent2: #a599f5;
+    --green: #3ecf8e;
+    --yellow: #f5c842;
+    --orange: #f5943c;
+    --red: #f55a5a;
+    --teal: #38c9c0;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,240,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,240,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    padding: 3rem 0 2.5rem;
+  }
+
+  .logo-ring {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--teal) 100%);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 28px;
+    box-shadow: 0 0 40px rgba(124,106,240,0.35);
+    animation: pulse-ring 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-ring {
+    0%, 100% { box-shadow: 0 0 40px rgba(124,106,240,0.35); }
+    50% { box-shadow: 0 0 60px rgba(124,106,240,0.55); }
+  }
+
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    font-weight: 400;
+    line-height: 1.2;
+    margin-bottom: 0.75rem;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header p {
+    color: var(--text2);
+    font-size: 1rem;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* RISK METER */
+  .risk-meter {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .risk-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+
+  .risk-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .risk-score {
+    font-size: 2.8rem;
+    font-family: 'DM Serif Display', serif;
+    line-height: 1;
+    transition: color 0.5s;
+  }
+
+  .risk-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .risk-bar-track {
+    height: 8px;
+    background: var(--bg3);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 0.75rem;
+  }
+
+  .risk-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.5s;
+    width: 0%;
+  }
+
+  /* DIMENSION GRID */
+  .dim-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 1rem;
+  }
+
+  .dim-card {
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 10px 8px;
+    text-align: center;
+    border: 1px solid var(--border);
+    transition: border-color 0.3s;
+  }
+
+  .dim-card.active { border-color: var(--accent); }
+
+  .dim-icon { font-size: 18px; margin-bottom: 4px; }
+  .dim-name { font-size: 0.65rem; color: var(--text3); margin-bottom: 6px; line-height: 1.3; }
+  .dim-val {
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-family: 'DM Serif Display', serif;
+    transition: color 0.4s;
+  }
+
+  /* PHASE INDICATOR */
+  .phase-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+  }
+
+  .phase-dot {
+    height: 4px;
+    flex: 1;
+    border-radius: 2px;
+    background: var(--bg3);
+    transition: background 0.3s;
+  }
+
+  .phase-dot.done { background: var(--accent); }
+  .phase-dot.current { background: var(--accent2); animation: blink 1.5s ease-in-out infinite; }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    animation: slide-in 0.35s ease;
+  }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+
+  .q-dim-tag {
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .q-num { font-size: 0.75rem; color: var(--text3); margin-left: auto; }
+
+  .question-text {
+    font-size: 1.2rem;
+    line-height: 1.55;
+    margin-bottom: 1.75rem;
+    font-weight: 400;
+  }
+
+  .q-context {
+    font-size: 0.85rem;
+    color: var(--text2);
+    font-style: italic;
+    margin-bottom: 1.5rem;
+    padding: 12px 16px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--accent);
+    display: none;
+  }
+
+  .q-context.show { display: block; }
+
+  /* OPTIONS */
+  .options-grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  .option-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .option-btn:hover {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+
+  .option-btn.selected {
+    border-color: var(--accent2);
+    background: rgba(124,106,240,0.12);
+  }
+
+  .option-indicator {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    transition: all 0.2s;
+  }
+
+  .option-btn.selected .option-indicator {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .option-score-pill {
+    margin-left: auto;
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text3);
+    flex-shrink: 0;
+  }
+
+  /* SCALE INPUT */
+  .scale-container { padding: 0.5rem 0; }
+
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--text3);
+    margin-bottom: 12px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 6px;
+    background: var(--bg3);
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(124,106,240,0.5);
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:active { transform: scale(1.2); }
+
+  .scale-value {
+    text-align: center;
+    font-size: 1.8rem;
+    font-family: 'DM Serif Display', serif;
+    color: var(--accent2);
+    margin-top: 12px;
+    font-style: italic;
+  }
+
+  .scale-desc {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--text2);
+    margin-top: 4px;
+    min-height: 20px;
+    transition: all 0.2s;
+  }
+
+  /* NEXT BUTTON */
+  .next-btn {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, var(--accent) 0%, #9c7ef5 100%);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+    margin-top: 1rem;
+  }
+
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(124,106,240,0.4); }
+  .next-btn:active { transform: translateY(0); }
+  .next-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ALERT CARD */
+  .alert-card {
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    animation: slide-in 0.35s ease;
+  }
+
+  .alert-card.warning {
+    background: rgba(245,148,60,0.1);
+    border-color: rgba(245,148,60,0.3);
+    color: #f5943c;
+  }
+
+  .alert-card.danger {
+    background: rgba(245,90,90,0.1);
+    border-color: rgba(245,90,90,0.3);
+    color: var(--red);
+  }
+
+  .alert-card.info {
+    background: rgba(124,106,240,0.1);
+    border-color: rgba(124,106,240,0.25);
+    color: var(--accent2);
+  }
+
+  .alert-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .alert-title { font-weight: 600; margin-bottom: 4px; }
+  .alert-body { font-size: 0.875rem; opacity: 0.85; line-height: 1.5; }
+
+  /* AI CHAT */
+  .ai-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  .ai-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .ai-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--teal));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .ai-name { font-weight: 500; font-size: 0.9rem; }
+  .ai-status { font-size: 0.75rem; color: var(--green); }
+
+  .chat-messages {
+    padding: 1.5rem;
+    max-height: 380px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: slide-in 0.3s ease;
+  }
+
+  .msg.user { flex-direction: row-reverse; }
+
+  .msg-bubble {
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .msg.ai .msg-bubble {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px 16px 16px 16px;
+  }
+
+  .msg.user .msg-bubble {
+    background: var(--accent);
+    color: white;
+    border-radius: 16px 4px 16px 16px;
+  }
+
+  .msg-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .typing-indicator {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 14px 18px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px 16px 16px 16px;
+    width: fit-content;
+  }
+
+  .typing-indicator span {
+    width: 7px; height: 7px;
+    background: var(--text3);
+    border-radius: 50%;
+    animation: typing 1.4s ease-in-out infinite;
+  }
+
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  .chat-input-area {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+
+  .chat-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-input::placeholder { color: var(--text3); }
+
+  .send-btn {
+    width: 44px; height: 44px;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    border: none;
+    color: white;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover { background: var(--accent2); transform: scale(1.05); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* RESULTS */
+  .results-section {
+    display: none;
+  }
+
+  .results-section.show { display: block; }
+
+  .result-header {
+    text-align: center;
+    padding: 2rem 0 1.5rem;
+  }
+
+  .result-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    font-weight: 400;
+    margin-bottom: 0.5rem;
+  }
+
+  .recommendations-grid {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .rec-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .rec-icon {
+    width: 44px; height: 44px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .rec-title { font-weight: 500; margin-bottom: 4px; font-size: 0.95rem; }
+  .rec-desc { font-size: 0.85rem; color: var(--text2); line-height: 1.5; }
+
+  .restart-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 1rem;
+  }
+
+  .restart-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+  /* INTRO */
+  .intro-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .intro-card h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    font-weight: 400;
+    margin-bottom: 1rem;
+  }
+
+  .intro-card p {
+    color: var(--text2);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    max-width: 520px;
+    margin: 0 auto 1.5rem;
+  }
+
+  .features-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .feat {
+    padding: 1rem;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .feat-icon { font-size: 22px; margin-bottom: 8px; display: block; }
+
+  .start-btn {
+    padding: 16px 48px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--teal) 100%);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(62,207,142,0.3); }
+
+  .hidden { display: none !important; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--surface); border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 1.7rem; }
+    .dim-grid { grid-template-columns: repeat(3, 1fr); }
+    .features-row { grid-template-columns: 1fr; }
+    .app { padding: 1rem 1rem 3rem; }
+    .dim-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo-ring">🧠</div>
+    <h1>Detector de Uso<br>Compulsivo Digital</h1>
+    <p>Algoritmo de IA que identifica patrones de uso problemático y actúa <em>antes</em> de que te afecte.</p>
+  </div>
+
+  <!-- INTRO SCREEN -->
+  <div class="intro-card" id="introCard">
+    <h2>¿Cómo usas la tecnología?</h2>
+    <p>Este algoritmo evalúa 5 dimensiones del uso digital a través de preguntas adaptativas. Se ajusta en tiempo real para identificar señales de alerta antes de que lleguen a ser problemáticas.</p>
+    <div class="features-row">
+      <div class="feat"><span class="feat-icon">📊</span>Análisis multidimensional en 5 áreas clave</div>
+      <div class="feat"><span class="feat-icon">🎯</span>Preguntas adaptativas según tus respuestas</div>
+      <div class="feat"><span class="feat-icon">🤖</span>IA conversacional para profundizar</div>
+    </div>
+    <button class="start-btn" onclick="startAssessment()">Iniciar evaluación →</button>
+  </div>
+
+  <!-- RISK METER (hidden initially) -->
+  <div class="risk-meter hidden" id="riskMeter">
+    <div class="risk-header">
+      <div>
+        <div class="risk-label">Índice de riesgo compulsivo</div>
+        <div class="risk-score" id="riskScore">0</div>
+      </div>
+      <div class="risk-badge" id="riskBadge" style="background:rgba(62,207,142,0.15);color:var(--green)">🟢 Saludable</div>
+    </div>
+    <div class="risk-bar-track">
+      <div class="risk-bar-fill" id="riskBar" style="background:var(--green)"></div>
+    </div>
+    <div class="dim-grid" id="dimGrid"></div>
+  </div>
+
+  <!-- PHASE BAR -->
+  <div class="phase-bar hidden" id="phaseBar">
+    <div class="phase-dot" id="ph0"></div>
+    <div class="phase-dot" id="ph1"></div>
+    <div class="phase-dot" id="ph2"></div>
+    <div class="phase-dot" id="ph3"></div>
+    <div class="phase-dot" id="ph4"></div>
+  </div>
+
+  <!-- ALERT CARDS -->
+  <div id="alertContainer"></div>
+
+  <!-- QUESTION CARD -->
+  <div class="question-card hidden" id="questionCard">
+    <div class="q-meta">
+      <span class="q-dim-tag" id="qDimTag"></span>
+      <span class="q-num" id="qNum"></span>
+    </div>
+    <div class="question-text" id="qText"></div>
+    <div class="q-context" id="qContext"></div>
+    <div id="optionsContainer"></div>
+    <button class="next-btn" id="nextBtn" disabled onclick="nextQuestion()">Continuar →</button>
+  </div>
+
+  <!-- AI SECTION -->
+  <div class="ai-section hidden" id="aiSection">
+    <div class="ai-header">
+      <div class="ai-avatar">🤖</div>
+      <div>
+        <div class="ai-name">Asistente de bienestar digital</div>
+        <div class="ai-status">● Activo</div>
+      </div>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-area">
+      <input type="text" class="chat-input" id="chatInput" placeholder="Escribe tu pregunta o cuéntame más..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="send-btn" id="sendBtn" onclick="sendChat()">→</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-section" id="resultsSection">
+    <div class="result-header">
+      <h2 id="resultTitle"></h2>
+      <p id="resultSubtitle" style="color:var(--text2);font-size:0.9rem;margin-top:0.5rem"></p>
+    </div>
+    <div class="recommendations-grid" id="recsGrid"></div>
+    <button class="restart-btn" onclick="restartApp()">↺ Realizar nueva evaluación</button>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// ALGORITHM CORE — Compulsive Use Detection Engine v2
+// ============================================================
+
+const DIMENSIONS = {
+  temporal:      { label: 'Temporal',     icon: '⏱️', weight: 0.25, score: 0, answered: false },
+  conductual:    { label: 'Conductual',   icon: '🔄', weight: 0.25, score: 0, answered: false },
+  emocional:     { label: 'Emocional',    icon: '💭', weight: 0.20, score: 0, answered: false },
+  social:        { label: 'Social',       icon: '👥', weight: 0.15, score: 0, answered: false },
+  fisiologico:   { label: 'Físico',       icon: '🫀', weight: 0.15, score: 0, answered: false },
+};
+
+const DIM_COLORS = {
+  temporal:    '#7c6af0',
+  conductual:  '#38c9c0',
+  emocional:   '#f5c842',
+  social:      '#f5943c',
+  fisiologico: '#f55a5a',
+};
+
+// ============================================================
+// QUESTION BANK — Adaptive by dimension
+// ============================================================
+const QUESTION_BANK = {
+  temporal: [
+    {
+      id: 't1',
+      text: '¿Cuántas horas al día usas dispositivos digitales (teléfono, computadora, tablet) fuera del trabajo/estudio?',
+      context: 'Considera redes sociales, streaming, juegos, mensajería — en tiempo libre.',
+      type: 'scale',
+      scaleMin: 0, scaleMax: 10, scaleUnit: 'horas',
+      scaleDescriptions: ['Sin uso recreativo','Uso mínimo','Uso leve','Moderado','Alto','Muy alto','Excesivo','Preocupante','Crítico','Extremo','Máximo'],
+      score: (v) => Math.round((v / 10) * 100),
+      weight: 1.0,
+    },
+    {
+      id: 't2',
+      text: '¿Con qué frecuencia pierdes la noción del tiempo mientras usas dispositivos?',
+      type: 'options',
+      options: [
+        { label: 'Casi nunca — soy consciente del tiempo que paso', score: 5 },
+        { label: 'A veces — pasan 15–30 min sin que me dé cuenta', score: 35 },
+        { label: 'Con frecuencia — suele ser 1–2h sin notarlo', score: 65 },
+        { label: 'Siempre — no sé cuánto tiempo pasa hasta que miro el reloj', score: 90 },
+      ],
+      weight: 1.0,
+    },
+    {
+      id: 't3',
+      text: '¿Cuándo fue la última vez que pasaste un día completo sin revisar el teléfono voluntariamente?',
+      type: 'options',
+      options: [
+        { label: 'Hace menos de 2 semanas — lo hago con regularidad', score: 5 },
+        { label: 'Hace 1–3 meses', score: 30 },
+        { label: 'Hace más de 6 meses', score: 65 },
+        { label: 'No recuerdo — nunca lo he hecho conscientemente', score: 90 },
+      ],
+      weight: 0.8,
+    },
+  ],
+
+  conductual: [
+    {
+      id: 'c1',
+      text: '¿Cuántas veces al día revisas el teléfono sin un propósito claro?',
+      context: 'Lo desbloqueas y navegas sin saber exactamente qué buscas.',
+      type: 'options',
+      options: [
+        { label: 'Raramente — solo cuando tengo algo concreto que hacer', score: 5 },
+        { label: '5–15 veces — ocasionalmente sin propósito claro', score: 30 },
+        { label: '15–40 veces — bastante seguido', score: 65 },
+        { label: 'Más de 40 veces — es casi automático', score: 92 },
+      ],
+      weight: 1.0,
+    },
+    {
+      id: 'c2',
+      text: 'Cuando intentas reducir el uso del teléfono, ¿qué pasa?',
+      type: 'options',
+      options: [
+        { label: 'Lo logro sin dificultad cuando decido hacerlo', score: 5 },
+        { label: 'Lo intento pero me distraigo y vuelvo pronto', score: 45 },
+        { label: 'Es muy difícil — siento el impulso de tomarlo constantemente', score: 75 },
+        { label: 'Me resulta imposible — siempre encuentro una razón para revisarlo', score: 95 },
+      ],
+      weight: 1.1,
+    },
+    {
+      id: 'c3',
+      text: '¿Abres redes sociales o apps justo después de haber cerrado las mismas apps?',
+      context: 'Cierras Instagram, haces otra cosa, y en 2 min vuelves a abrir Instagram.',
+      type: 'options',
+      options: [
+        { label: 'No, casi nunca ocurre eso', score: 5 },
+        { label: 'Sí, alguna vez lo he notado', score: 40 },
+        { label: 'Sí, con bastante frecuencia', score: 72 },
+        { label: 'Es algo que hago constantemente sin poder evitarlo', score: 95 },
+      ],
+      weight: 1.0,
+    },
+  ],
+
+  emocional: [
+    {
+      id: 'e1',
+      text: '¿Cómo te sientes cuando no puedes acceder al teléfono por varias horas (sin internet, batería agotada)?',
+      type: 'options',
+      options: [
+        { label: 'Tranquilo/a — es un descanso bienvenido', score: 5 },
+        { label: 'Algo incómodo/a pero lo manejo bien', score: 30 },
+        { label: 'Ansioso/a y pendiente de cuándo podré reconectarme', score: 70 },
+        { label: 'Muy angustiado/a — siento que me pierdo algo importante', score: 95 },
+      ],
+      weight: 1.1,
+    },
+    {
+      id: 'e2',
+      text: '¿Tu estado de ánimo general depende de lo que ves en redes sociales o los mensajes que recibes?',
+      type: 'scale',
+      scaleMin: 0, scaleMax: 10,
+      scaleUnit: '/10',
+      scaleDescriptions: [
+        'Para nada — totalmente independiente',
+        '','','Algo influenciado/a','','A veces lo nota','',
+        'Bastante — influye en mi humor','',
+        'Mucho — es la base de mi estado de ánimo',
+        'Totalmente dependiente'
+      ],
+      score: (v) => Math.round((v / 10) * 100),
+      weight: 1.0,
+    },
+    {
+      id: 'e3',
+      text: 'Cuando publicas algo en redes sociales, ¿cómo te sientes mientras esperas reacciones?',
+      type: 'options',
+      options: [
+        { label: 'Indiferente — no suelo revisar las reacciones', score: 5 },
+        { label: 'Curioso/a, pero no me preocupa mucho', score: 25 },
+        { label: 'Un poco ansioso/a — reviso seguido si hay respuestas', score: 65 },
+        { label: 'Muy ansioso/a — pienso constantemente en si gustó o no', score: 90 },
+      ],
+      weight: 0.9,
+    },
+  ],
+
+  social: [
+    {
+      id: 's1',
+      text: 'Cuando estás con amigos o familia, ¿con qué frecuencia revisas el teléfono?',
+      type: 'options',
+      options: [
+        { label: 'Casi nunca — el teléfono queda guardado', score: 5 },
+        { label: 'Ocasionalmente — si hay algo urgente', score: 25 },
+        { label: 'Con frecuencia — lo reviso aunque no haya notificaciones', score: 65 },
+        { label: 'Constantemente — es difícil mantener la atención sin el teléfono', score: 90 },
+      ],
+      weight: 1.0,
+    },
+    {
+      id: 's2',
+      text: '¿Hay personas cercanas que te han dicho que usas demasiado el teléfono?',
+      type: 'options',
+      options: [
+        { label: 'No, nunca', score: 5 },
+        { label: 'Una vez, pero fue algo puntual', score: 30 },
+        { label: 'Sí, algunas veces', score: 65 },
+        { label: 'Sí, es algo que mencionan con frecuencia', score: 92 },
+      ],
+      weight: 1.2,
+    },
+  ],
+
+  fisiologico: [
+    {
+      id: 'f1',
+      text: '¿El uso del teléfono afecta la calidad de tu sueño?',
+      context: 'Considera si lo usas antes de dormir, si te despierta, o si piensas en él.',
+      type: 'options',
+      options: [
+        { label: 'No — duermo bien y el teléfono no interfiere', score: 5 },
+        { label: 'Un poco — a veces me quedo despierto/a más de lo previsto', score: 35 },
+        { label: 'Bastante — me cuesta apagarlo antes de dormir', score: 68 },
+        { label: 'Mucho — afecta directamente cuándo y cómo duermo', score: 90 },
+      ],
+      weight: 1.0,
+    },
+    {
+      id: 'f2',
+      text: '¿Has experimentado síntomas físicos relacionados con el uso del teléfono?',
+      context: 'Dolor de cuello, tensión ocular, dolor de cabeza, hormigueo en dedos.',
+      type: 'options',
+      options: [
+        { label: 'No, ninguno', score: 5 },
+        { label: 'Leves y ocasionales', score: 30 },
+        { label: 'Sí, con cierta frecuencia', score: 65 },
+        { label: 'Sí, son síntomas frecuentes o persistentes', score: 85 },
+      ],
+      weight: 0.8,
+    },
+  ],
+};
+
+// ============================================================
+// ADAPTIVE ALGORITHM STATE
+// ============================================================
+let state = {
+  phase: 'intro',
+  currentDimension: null,
+  dimensionQueue: ['temporal','conductual','emocional','social','fisiologico'],
+  questionQueue: [],
+  currentQuestion: null,
+  currentAnswer: null,
+  answeredQuestions: [],
+  totalScore: 0,
+  earlyAlertFired: false,
+  chatHistory: [],
+  assessmentComplete: false,
+};
+
+// ============================================================
+// ADAPTIVE LOGIC — decides which questions to ask next
+// ============================================================
+function buildQuestionQueue(dimension) {
+  const bank = QUESTION_BANK[dimension];
+  // If previous scores show already high risk, ask all questions for this dimension
+  // Otherwise, ask first 2 and see if we need the 3rd
+  return [...bank];
+}
+
+function shouldSkipDimension(dimension) {
+  // After completing temporal+conductual, if both are low risk, skip fisiologico
+  const t = DIMENSIONS.temporal.score;
+  const c = DIMENSIONS.conductual.score;
+  if (dimension === 'fisiologico' && t < 25 && c < 25) return true;
+  return false;
+}
+
+function shouldAskExtraQuestion(dimension) {
+  return DIMENSIONS[dimension].score > 60;
+}
+
+function computeGlobalScore() {
+  let total = 0;
+  let totalWeight = 0;
+  for (const [key, dim] of Object.entries(DIMENSIONS)) {
+    if (dim.answered) {
+      total += dim.score * dim.weight;
+      totalWeight += dim.weight;
+    }
+  }
+  return totalWeight > 0 ? Math.round(total / totalWeight) : 0;
+}
+
+function getRiskLevel(score) {
+  if (score <= 25) return { label: '🟢 Saludable',    color: 'var(--green)',  bg: 'rgba(62,207,142,0.15)', barColor: 'var(--green)' };
+  if (score <= 50) return { label: '🟡 Moderado',    color: 'var(--yellow)', bg: 'rgba(245,200,66,0.15)', barColor: 'var(--yellow)' };
+  if (score <= 75) return { label: '🟠 Preocupante', color: 'var(--orange)', bg: 'rgba(245,148,60,0.15)', barColor: 'var(--orange)' };
+  return { label: '🔴 Crítico',       color: 'var(--red)',    bg: 'rgba(245,90,90,0.15)',   barColor: 'var(--red)' };
+}
+
+// ============================================================
+// UI RENDERING
+// ============================================================
+function renderDimGrid() {
+  const grid = document.getElementById('dimGrid');
+  grid.innerHTML = Object.entries(DIMENSIONS).map(([key, dim]) => {
+    const active = state.currentDimension === key;
+    const scoreVal = dim.answered ? Math.round(dim.score) : '—';
+    const color = dim.answered ? getDimColor(dim.score) : 'var(--text3)';
+    return `<div class="dim-card ${active?'active':''}">
+      <div class="dim-icon">${dim.icon}</div>
+      <div class="dim-name">${dim.label}</div>
+      <div class="dim-val" style="color:${color}">${scoreVal}</div>
+    </div>`;
+  }).join('');
+}
+
+function getDimColor(score) {
+  if (score <= 25) return 'var(--green)';
+  if (score <= 50) return 'var(--yellow)';
+  if (score <= 75) return 'var(--orange)';
+  return 'var(--red)';
+}
+
+function updateRiskMeter() {
+  const score = computeGlobalScore();
+  const risk = getRiskLevel(score);
+  document.getElementById('riskScore').textContent = score;
+  document.getElementById('riskScore').style.color = risk.color;
+  document.getElementById('riskBadge').textContent = risk.label;
+  document.getElementById('riskBadge').style.background = risk.bg;
+  document.getElementById('riskBadge').style.color = risk.color;
+  document.getElementById('riskBar').style.width = score + '%';
+  document.getElementById('riskBar').style.background = risk.barColor;
+  renderDimGrid();
+}
+
+function updatePhaseBar() {
+  const dims = Object.keys(DIMENSIONS);
+  const answeredDims = dims.filter(d => DIMENSIONS[d].answered);
+  dims.forEach((d, i) => {
+    const el = document.getElementById('ph' + i);
+    if (!el) return;
+    if (answeredDims.includes(d)) { el.className = 'phase-dot done'; }
+    else if (d === state.currentDimension) { el.className = 'phase-dot current'; }
+    else { el.className = 'phase-dot'; }
+  });
+}
+
+function renderQuestion(q) {
+  state.currentQuestion = q;
+  state.currentAnswer = null;
+
+  const card = document.getElementById('questionCard');
+  card.classList.remove('hidden');
+
+  // Dim tag
+  const dimKey = state.currentDimension;
+  const dim = DIMENSIONS[dimKey];
+  const tag = document.getElementById('qDimTag');
+  tag.textContent = dim.icon + ' ' + dim.label;
+  tag.style.background = 'rgba(124,106,240,0.15)';
+  tag.style.color = 'var(--accent2)';
+
+  // Question num
+  const answered = state.answeredQuestions.length + 1;
+  const total = estimateTotalQuestions();
+  document.getElementById('qNum').textContent = `${answered} / ~${total}`;
+
+  // Text
+  document.getElementById('qText').textContent = q.text;
+
+  // Context
+  const ctxEl = document.getElementById('qContext');
+  if (q.context) {
+    ctxEl.textContent = q.context;
+    ctxEl.classList.add('show');
+  } else {
+    ctxEl.classList.remove('show');
+  }
+
+  // Options or scale
+  const container = document.getElementById('optionsContainer');
+  if (q.type === 'options') {
+    container.innerHTML = `<div class="options-grid">${q.options.map((o,i) => `
+      <button class="option-btn" onclick="selectOption(this, ${o.score})">
+        <div class="option-indicator">${String.fromCharCode(65+i)}</div>
+        <span>${o.label}</span>
+        <span class="option-score-pill">${getRiskEmoji(o.score)}</span>
+      </button>`).join('')}</div>`;
+  } else if (q.type === 'scale') {
+    container.innerHTML = `
+      <div class="scale-container">
+        <div class="scale-labels">
+          <span>${q.scaleMin} ${q.scaleUnit || ''}</span>
+          <span>${q.scaleMax} ${q.scaleUnit || ''}</span>
+        </div>
+        <input type="range" min="${q.scaleMin}" max="${q.scaleMax}" value="${Math.floor((q.scaleMax-q.scaleMin)/2)}" 
+          step="1" oninput="onScaleChange(this, ${JSON.stringify(q.scaleDescriptions||[]).replace(/"/g,'&quot;')})">
+        <div class="scale-value" id="scaleVal">${Math.floor((q.scaleMax-q.scaleMin)/2)} ${q.scaleUnit||''}</div>
+        <div class="scale-desc" id="scaleDesc"></div>
+      </div>`;
+    // Pre-select midpoint
+    const mid = Math.floor((q.scaleMax - q.scaleMin) / 2);
+    selectScale(mid, q);
+  }
+
+  document.getElementById('nextBtn').disabled = (q.type === 'options');
+  // Scale starts with a value selected
+  if (q.type === 'scale') document.getElementById('nextBtn').disabled = false;
+}
+
+function getRiskEmoji(score) {
+  if (score <= 25) return '🟢';
+  if (score <= 50) return '🟡';
+  if (score <= 75) return '🟠';
+  return '🔴';
+}
+
+function estimateTotalQuestions() {
+  return Object.keys(DIMENSIONS).length * 2 + 1;
+}
+
+function selectOption(btn, score) {
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  btn.querySelector('.option-indicator').textContent = '✓';
+  state.currentAnswer = score;
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function onScaleChange(input, descs) {
+  const val = parseInt(input.value);
+  const q = state.currentQuestion;
+  document.getElementById('scaleVal').textContent = val + ' ' + (q.scaleUnit || '');
+  if (descs && descs[val]) {
+    document.getElementById('scaleDesc').textContent = descs[val];
+  }
+  selectScale(val, q);
+}
+
+function selectScale(val, q) {
+  state.currentAnswer = q.score(val);
+  document.getElementById('nextBtn').disabled = false;
+}
+
+// ============================================================
+// FLOW CONTROL
+// ============================================================
+function startAssessment() {
+  document.getElementById('introCard').classList.add('hidden');
+  document.getElementById('riskMeter').classList.remove('hidden');
+  document.getElementById('phaseBar').classList.remove('hidden');
+
+  // Init dim grid
+  renderDimGrid();
+  state.phase = 'assessment';
+  loadNextDimension();
+}
+
+function loadNextDimension() {
+  if (state.dimensionQueue.length === 0) {
+    finishAssessment();
+    return;
+  }
+
+  const next = state.dimensionQueue.shift();
+
+  // Adaptive skip
+  if (shouldSkipDimension(next)) {
+    DIMENSIONS[next].score = 0;
+    DIMENSIONS[next].answered = true;
+    updateRiskMeter();
+    loadNextDimension();
+    return;
+  }
+
+  state.currentDimension = next;
+  state.questionQueue = buildQuestionQueue(next);
+  updatePhaseBar();
+  renderDimGrid();
+  askNextInDimension();
+}
+
+function askNextInDimension() {
+  if (state.questionQueue.length === 0) {
+    // Done with this dimension
+    finishDimension();
+    return;
+  }
+
+  const q = state.questionQueue.shift();
+
+  // Adaptive: if score is low and we're past the 1st question, maybe skip
+  const dim = DIMENSIONS[state.currentDimension];
+  if (state.answeredQuestions.filter(a => a.dimension === state.currentDimension).length >= 1
+      && dim.score < 30 && state.questionQueue.length > 1) {
+    // Skip remaining (low risk confirmed)
+    state.questionQueue = [];
+    finishDimension();
+    return;
+  }
+
+  renderQuestion(q);
+}
+
+function nextQuestion() {
+  if (state.currentAnswer === null) return;
+
+  const q = state.currentQuestion;
+  const dimKey = state.currentDimension;
+  const dim = DIMENSIONS[dimKey];
+
+  // Record answer
+  state.answeredQuestions.push({
+    dimension: dimKey,
+    questionId: q.id,
+    score: state.currentAnswer,
+    weight: q.weight,
+  });
+
+  // Update dimension score (weighted average)
+  const dimAnswers = state.answeredQuestions.filter(a => a.dimension === dimKey);
+  const totalWeight = dimAnswers.reduce((s, a) => s + a.weight, 0);
+  dim.score = Math.round(dimAnswers.reduce((s, a) => s + a.score * a.weight, 0) / totalWeight);
+
+  updateRiskMeter();
+  checkEarlyAlert();
+
+  // Continue in dimension
+  askNextInDimension();
+}
+
+function finishDimension() {
+  const dimKey = state.currentDimension;
+  DIMENSIONS[dimKey].answered = true;
+
+  // If only 1 question was answered (early skip), keep that score
+  const dimAnswers = state.answeredQuestions.filter(a => a.dimension === dimKey);
+  if (dimAnswers.length === 0) {
+    DIMENSIONS[dimKey].score = 0;
+  }
+
+  updateRiskMeter();
+  updatePhaseBar();
+  loadNextDimension();
+}
+
+function checkEarlyAlert() {
+  const score = computeGlobalScore();
+  if (score > 65 && !state.earlyAlertFired && state.answeredQuestions.length >= 3) {
+    state.earlyAlertFired = true;
+    showAlert('warning',
+      '⚠️ Señal de alerta detectada',
+      `Tu índice de riesgo está en ${score}/100. Hemos detectado patrones que merecen atención antes de continuar. Te recomendamos completar la evaluación para obtener recomendaciones personalizadas.`
+    );
+  }
+  if (score > 82 && state.answeredQuestions.length >= 4) {
+    showAlert('danger',
+      '🔴 Patrón compulsivo identificado',
+      'El algoritmo ha detectado señales claras de uso compulsivo. No esperes a terminar la evaluación: toma un descanso ahora de 10 minutos antes de continuar.'
+    );
+  }
+}
+
+function showAlert(type, title, body) {
+  const container = document.getElementById('alertContainer');
+  const el = document.createElement('div');
+  el.className = `alert-card ${type}`;
+  el.innerHTML = `
+    <div class="alert-icon">${type === 'warning' ? '⚠️' : type === 'danger' ? '🚨' : 'ℹ️'}</div>
+    <div>
+      <div class="alert-title">${title}</div>
+      <div class="alert-body">${body}</div>
+    </div>`;
+  container.appendChild(el);
+  setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+}
+
+// ============================================================
+// FINISH & RESULTS
+// ============================================================
+function finishAssessment() {
+  document.getElementById('questionCard').classList.add('hidden');
+  state.assessmentComplete = true;
+  const score = computeGlobalScore();
+
+  // Show AI section
+  document.getElementById('aiSection').classList.remove('hidden');
+  document.getElementById('resultsSection').classList.add('show');
+
+  renderResults(score);
+  startAIAnalysis(score);
+}
+
+function renderResults(score) {
+  const risk = getRiskLevel(score);
+  const titles = {
+    low: 'Tu uso digital es saludable',
+    moderate: 'Hay patrones a observar',
+    concerning: 'Se recomiendan cambios activos',
+    critical: 'Es momento de actuar',
+  };
+
+  const levelKey = score <= 25 ? 'low' : score <= 50 ? 'moderate' : score <= 75 ? 'concerning' : 'critical';
+  document.getElementById('resultTitle').textContent = titles[levelKey];
+  document.getElementById('resultTitle').style.color = risk.color;
+  document.getElementById('resultSubtitle').textContent = `Índice de riesgo: ${score}/100 — ${risk.label}`;
+
+  const recs = generateRecommendations(score);
+  document.getElementById('recsGrid').innerHTML = recs.map(r => `
+    <div class="rec-card">
+      <div class="rec-icon" style="background:${r.bg}">${r.icon}</div>
+      <div>
+        <div class="rec-title">${r.title}</div>
+        <div class="rec-desc">${r.desc}</div>
+      </div>
+    </div>`).join('');
+}
+
+function generateRecommendations(score) {
+  const all = [
+    {
+      threshold: 0,
+      icon: '✅', bg: 'rgba(62,207,142,0.15)',
+      title: 'Mantén tus hábitos actuales',
+      desc: 'Tu uso digital muestra equilibrio. Continúa siendo consciente del tiempo que dedicas a pantallas.',
+    },
+    {
+      threshold: 26,
+      icon: '⏰', bg: 'rgba(124,106,240,0.15)',
+      title: 'Establece ventanas de uso',
+      desc: 'Define horarios específicos para revisar el teléfono (e.g., cada 2 horas) en lugar de revisarlo de forma reactiva.',
+    },
+    {
+      threshold: 26,
+      icon: '🌿', bg: 'rgba(56,201,192,0.15)',
+      title: 'Crea zonas libres de tecnología',
+      desc: 'Comedor y dormitorio sin teléfono. Estas dos zonas protegen la conexión social real y la calidad del sueño.',
+    },
+    {
+      threshold: 51,
+      icon: '📵', bg: 'rgba(245,148,60,0.15)',
+      title: 'Descansos estructurados obligatorios',
+      desc: 'Programa bloques de 25 min de uso seguidos de 10 min de descanso completo (técnica Pomodoro adaptada al uso digital).',
+    },
+    {
+      threshold: 51,
+      icon: '🔕', bg: 'rgba(245,200,66,0.15)',
+      title: 'Desactiva notificaciones no esenciales',
+      desc: 'Mantén solo llamadas y mensajes directos. Las notificaciones push multiplican los impulsos de revisión.',
+    },
+    {
+      threshold: 76,
+      icon: '🆘', bg: 'rgba(245,90,90,0.15)',
+      title: 'Día de desintoxicación semanal',
+      desc: 'Un día a la semana sin redes sociales. No es abstinencia total — es recuperar el control del ciclo dopaminérgico.',
+    },
+    {
+      threshold: 76,
+      icon: '🧑‍⚕️', bg: 'rgba(245,90,90,0.12)',
+      title: 'Considera apoyo profesional',
+      desc: 'Tu nivel de uso puede beneficiarse de un acompañamiento de un psicólogo especializado en comportamientos digitales.',
+    },
+    {
+      threshold: 0,
+      icon: '😴', bg: 'rgba(56,129,201,0.15)',
+      title: 'Higiene digital nocturna',
+      desc: 'Pantallas apagadas 45 min antes de dormir. La luz azul y el contenido estimulante alteran el ciclo del sueño.',
+    },
+  ];
+
+  return all.filter(r => r.threshold <= score).slice(0, score > 75 ? 5 : score > 50 ? 4 : 3);
+}
+
+// ============================================================
+// AI CHAT
+// ============================================================
+const API_KEY = 'YOUR_ANTHROPIC_API_KEY'; // Reemplaza con tu API key
+
+async function startAIAnalysis(score) {
+  const dimSummary = Object.entries(DIMENSIONS)
+    .filter(([, d]) => d.answered)
+    .map(([k, d]) => `${d.label}: ${Math.round(d.score)}/100`)
+    .join(', ');
+
+  const systemPrompt = `Eres un psicólogo experto en bienestar digital y adicciones tecnológicas. Analizas patrones de uso compulsivo de tecnología y ofreces recomendaciones empáticas, basadas en evidencia.
+
+El usuario acaba de completar una evaluación de uso digital con los siguientes resultados:
+- Índice global de riesgo: ${score}/100
+- Por dimensión: ${dimSummary}
+- Nivel de riesgo: ${getRiskLevel(score).label}
+
+Tu respuesta inicial debe:
+1. Reconocer los resultados con empatía, sin alarmar innecesariamente
+2. Señalar el patrón más importante detectado
+3. Ofrecer una recomendación concreta e inmediata
+4. Terminar con una pregunta abierta para profundizar en su experiencia
+
+Sé directo/a, cálido/a y práctico/a. Máximo 150 palabras en la respuesta inicial.`;
+
+  addMessage('ai', '...loading');
+  const loadingId = Date.now();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: 'He terminado la evaluación. ¿Qué puedes decirme sobre mis resultados?' }],
+      }),
+    });
+
+    const data = await res.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || 'Lo siento, no pude analizar tus resultados. Intenta nuevamente.';
+
+    removeTypingIndicator();
+    addMessage('ai', text);
+    state.chatHistory.push({ role: 'user', content: 'He terminado la evaluación. ¿Qué puedes decirme sobre mis resultados?' });
+    state.chatHistory.push({ role: 'assistant', content: text });
+
+  } catch (err) {
+    removeTypingIndicator();
+    addMessage('ai', `Tus resultados muestran un índice de riesgo de **${score}/100** (${getRiskLevel(score).label}). Las dimensiones con mayor puntaje requieren atención prioritaria. ¿Qué aspecto te gustaría trabajar primero?`);
+  }
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  addMessage('user', msg);
+  document.getElementById('sendBtn').disabled = true;
+
+  state.chatHistory.push({ role: 'user', content: msg });
+
+  const score = computeGlobalScore();
+  const dimSummary = Object.entries(DIMENSIONS)
+    .filter(([, d]) => d.answered)
+    .map(([k, d]) => `${d.label}: ${Math.round(d.score)}/100`)
+    .join(', ');
+
+  const systemPrompt = `Eres un psicólogo experto en bienestar digital. El usuario tiene un índice de riesgo de uso compulsivo de ${score}/100. Dimensiones: ${dimSummary}. Responde de forma empática, práctica y concisa (máx 120 palabras). Ofrece técnicas concretas cuando sea útil.`;
+
+  addTypingIndicator();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: state.chatHistory,
+      }),
+    });
+
+    const data = await res.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || 'Cuéntame más sobre esa situación.';
+
+    removeTypingIndicator();
+    addMessage('ai', text);
+    state.chatHistory.push({ role: 'assistant', content: text });
+
+  } catch (err) {
+    removeTypingIndicator();
+    addMessage('ai', 'Hubo un error al conectar. Verifica tu API key en el código. Si usas la app sin backend, el chat está disponible una vez configures la clave.');
+  }
+
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function addMessage(role, text) {
+  const container = document.getElementById('chatMessages');
+
+  // Remove loading placeholder
+  const loading = container.querySelector('.typing-indicator');
+  if (loading) loading.parentElement.remove();
+
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar" style="background:${role==='ai'?'linear-gradient(135deg,var(--accent),var(--teal))':'var(--surface)'}">${role==='ai'?'🤖':'👤'}</div>
+    <div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function addTypingIndicator() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.innerHTML = `
+    <div class="msg-avatar" style="background:linear-gradient(135deg,var(--accent),var(--teal))">🤖</div>
+    <div class="typing-indicator"><span></span><span></span><span></span></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTypingIndicator() {
+  const container = document.getElementById('chatMessages');
+  const indicator = container.querySelector('.typing-indicator');
+  if (indicator) indicator.parentElement.remove();
+}
+
+// ============================================================
+// RESTART
+// ============================================================
+function restartApp() {
+  // Reset state
+  Object.keys(DIMENSIONS).forEach(k => {
+    DIMENSIONS[k].score = 0;
+    DIMENSIONS[k].answered = false;
+  });
+  state = {
+    phase: 'intro',
+    currentDimension: null,
+    dimensionQueue: ['temporal','conductual','emocional','social','fisiologico'],
+    questionQueue: [],
+    currentQuestion: null,
+    currentAnswer: null,
+    answeredQuestions: [],
+    totalScore: 0,
+    earlyAlertFired: false,
+    chatHistory: [],
+    assessmentComplete: false,
+  };
+
+  document.getElementById('introCard').classList.remove('hidden');
+  document.getElementById('riskMeter').classList.add('hidden');
+  document.getElementById('phaseBar').classList.add('hidden');
+  document.getElementById('questionCard').classList.add('hidden');
+  document.getElementById('aiSection').classList.add('hidden');
+  document.getElementById('resultsSection').classList.remove('show');
+  document.getElementById('alertContainer').innerHTML = '';
+  document.getElementById('chatMessages').innerHTML = '';
+  document.getElementById('riskScore').textContent = '0';
+  document.getElementById('riskBar').style.width = '0%';
+}
+</script>
+</body>
+</html>
